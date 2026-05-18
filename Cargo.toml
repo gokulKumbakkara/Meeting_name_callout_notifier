@@ -1,0 +1,56 @@
+[package]
+name = "meeting-name-callout-notifier"
+version = "1.0.0"
+edition = "2021"
+authors = ["Gokul Kumbakkara <gokulkumbakkara@gmail.com>"]
+description = "Production-grade meeting assistant: transcribes audio via OpenAI Whisper, alerts via Twilio SMS when your name is called, and features an AI Co-pilot mode with LLM-driven responses delivered in your cloned voice via a virtual microphone."
+license = "MIT"
+readme = "README.md"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[dependencies]
+# ── GUI ──────────────────────────────────────────────────────────────────────
+eframe  = { version = "0.29", default-features = false, features = ["default_fonts", "glow"] }
+egui    = "0.29"
+
+# ── Audio recording ──────────────────────────────────────────────────────────
+cpal  = "0.15"
+hound = "3.5"
+
+# ── Async runtime & HTTP ─────────────────────────────────────────────────────
+tokio   = { version = "1", features = ["full"] }
+reqwest = { version = "0.12", features = ["json", "multipart"] }
+
+# ── Serialisation ────────────────────────────────────────────────────────────
+serde      = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# ── Configuration / environment ───────────────────────────────────────────────
+dotenvy = "0.15"
+
+# ── Async trait support ───────────────────────────────────────────────────────
+async-trait = "0.1"
+
+# ── Error handling ────────────────────────────────────────────────────────────
+thiserror = "1"
+
+# ── Logging ───────────────────────────────────────────────────────────────────
+log         = "0.4"
+env_logger  = "0.11"
+
+# ── Thread-safe channels ─────────────────────────────────────────────────────
+crossbeam-channel = "0.5"
+
+# ── Clipboard (copy response text) ───────────────────────────────────────────
+arboard = "3"
+
+[profile.dev]
+opt-level = 0
+
+[profile.release]
+opt-level     = 3
+lto           = true
+codegen-units = 1
+panic         = "abort"
+strip         = true
