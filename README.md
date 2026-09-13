@@ -22,6 +22,74 @@ A production-grade Rust desktop application that listens to your meetings, alert
 
 ---
 
+## Tech Stack
+
+- **Rust** (edition 2021)
+- **eframe / egui** — GPU-accelerated native GUI
+- **tokio** — async runtime; **crossbeam-channel** for UI ↔ controller messaging
+- **cpal** — cross-platform microphone recording and virtual-mic playback
+- **reqwest** — HTTP client for all provider APIs (JSON + multipart)
+- **dotenvy** — `.env` configuration loading
+- **async-trait** — trait-based dependency injection for swappable services
+- **thiserror** / **log** + **env_logger** — error handling and logging
+- External services: **OpenAI Whisper** (transcription), **Twilio** (SMS), **Groq / OpenAI** (LLM), **ElevenLabs / OpenAI TTS** (speech)
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+| Tool | Purpose |
+|------|---------|
+| Rust 1.76+ | `rustup install stable` |
+| OpenAI API key | Whisper transcription (required for both modes) |
+| Twilio account | SMS alerts — Name Alert mode only |
+| Groq API key | LLM responses — Co-pilot mode (free at console.groq.com) |
+| ElevenLabs API key + Voice ID | Voice cloning — Co-pilot TTS |
+| BlackHole / VB-Cable | Virtual microphone driver |
+
+#### Virtual Microphone Setup
+
+**macOS — BlackHole (free)**
+```bash
+brew install blackhole-2ch
+# or download from https://existential.audio/blackhole/
+```
+1. System Settings → Sound → Input → select **BlackHole 2ch**
+2. In Zoom: Settings → Audio → Microphone → **BlackHole 2ch**
+3. Set `VIRTUAL_MIC_DEVICE=BlackHole 2ch` in `.env` (or pick from the GUI dropdown)
+
+**Windows — VB-Cable (free)**
+Download from https://vb-audio.com/Cable/ and install. Select **CABLE Input** as your microphone in Zoom/Teams.
+
+**Linux — PulseAudio null sink**
+```bash
+pactl load-module module-null-sink sink_name=virtual_mic
+pactl load-module module-virtual-source source_name=virtual_mic_src master=virtual_mic.monitor
+```
+
+### Installation
+
+```bash
+git clone <repo-url>
+cd meeting-name-callout-notifier
+
+# Copy and fill in your credentials
+cp .env.example .env
+$EDITOR .env
+
+# Build (release)
+cargo build --release
+
+# Run
+./target/release/meeting-name-callout-notifier
+```
+
+> Credentials are optional in `.env` — every field can be entered via the GUI at runtime without restarting the app.
+
+---
+
 ## Architecture
 
 ```
@@ -69,60 +137,6 @@ src/
 - **Command/Status channels** — `crossbeam_channel` unbounded channels decouple the egui UI from the Tokio async controller
 - **Stop flag** — `Arc<AtomicBool>` shared between UI and `AudioRecorder` for mid-recording cancellation within 500 ms
 - **No unsafe code** — `VirtualMicPlayer` derives `Clone` for safe `spawn_blocking` ownership transfer
-
----
-
-## Prerequisites
-
-| Tool | Purpose |
-|------|---------|
-| Rust 1.76+ | `rustup install stable` |
-| OpenAI API key | Whisper transcription (required for both modes) |
-| Twilio account | SMS alerts — Name Alert mode only |
-| Groq API key | LLM responses — Co-pilot mode (free at console.groq.com) |
-| ElevenLabs API key + Voice ID | Voice cloning — Co-pilot TTS |
-| BlackHole / VB-Cable | Virtual microphone driver |
-
-### Virtual Microphone Setup
-
-**macOS — BlackHole (free)**
-```bash
-brew install blackhole-2ch
-# or download from https://existential.audio/blackhole/
-```
-1. System Settings → Sound → Input → select **BlackHole 2ch**
-2. In Zoom: Settings → Audio → Microphone → **BlackHole 2ch**
-3. Set `VIRTUAL_MIC_DEVICE=BlackHole 2ch` in `.env` (or pick from the GUI dropdown)
-
-**Windows — VB-Cable (free)**
-Download from https://vb-audio.com/Cable/ and install. Select **CABLE Input** as your microphone in Zoom/Teams.
-
-**Linux — PulseAudio null sink**
-```bash
-pactl load-module module-null-sink sink_name=virtual_mic
-pactl load-module module-virtual-source source_name=virtual_mic_src master=virtual_mic.monitor
-```
-
----
-
-## Installation
-
-```bash
-git clone <repo-url>
-cd meeting-name-callout-notifier
-
-# Copy and fill in your credentials
-cp .env.example .env
-$EDITOR .env
-
-# Build (release)
-cargo build --release
-
-# Run
-./target/release/meeting-name-callout-notifier
-```
-
-> Credentials are optional in `.env` — every field can be entered via the GUI at runtime without restarting the app.
 
 ---
 
@@ -223,9 +237,3 @@ cargo build --release
 ```
 
 The release profile enables LTO, single codegen unit, and binary stripping for a compact, optimised binary.
-
----
-
-## License
-
-MIT
